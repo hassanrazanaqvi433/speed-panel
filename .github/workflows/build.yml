@@ -22,6 +22,25 @@ jobs:
             if grep -q namespace "$f"; then cp "$f" p/app/build.gradle
             else cp "$f" p/build.gradle; fi
           done
+      - name: Android 8.1 fix
+        working-directory: p
+        run: |
+          python3 - <<'PY'
+          import re
+          g='app/build.gradle'
+          s=open(g).read().replace('minSdk 28','minSdk 26')
+          open(g,'w').write(s)
+          m='app/src/main/java/com/asbar/speedpanel/MainActivity.kt'
+          s=open(m).read()
+          s=s.replace('import android.graphics.ImageDecoder\n','')
+          s,n=re.subn(r'val source = ImageDecoder.*?\n            }\)',
+           'val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = 2 }\n            contentResolver.openInputStream(Uri.parse(uri))?.use {\n                carImage.setImageBitmap(android.graphics.BitmapFactory.decodeStream(it, null, options))\n            }',s,flags=re.S)
+          assert n==1
+          a='    override fun onProviderEnabled'
+          assert a in s
+          s=s.replace(a,'    @Deprecated("old Android")\n    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}\n'+a,1)
+          open(m,'w').write(s)
+          PY
       - run: gradle assembleDebug
         working-directory: p
       - uses: actions/upload-artifact@v4

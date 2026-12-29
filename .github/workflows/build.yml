@@ -12,10 +12,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - run: unzip -o SpeedPanel.zip
+      - name: Arrange files
+        run: |
+          mkdir -p p/app/src/main/java/com/asbar/speedpanel
+          cp settings.gradle gradle.properties p/
+          cp AndroidManifest.xml p/app/src/main/
+          cp *.kt p/app/src/main/java/com/asbar/speedpanel/
+          for f in build*.gradle; do
+            if grep -q namespace "$f"; then cp "$f" p/app/build.gradle
+            else cp "$f" p/build.gradle; fi
+          done
       - run: gradle assembleDebug
-        working-directory: SpeedPanel
+        working-directory: p
       - uses: actions/upload-artifact@v4
         with:
           name: SpeedPanel-APK
-          path: SpeedPanel/app/build/outputs/apk/debug/app-debug.apk
+          path: p/app/build/outputs/apk/debug/app-debug.apk
